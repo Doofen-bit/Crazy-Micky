@@ -12,6 +12,7 @@
 - `scripts/`, `analysis/`: offline data preparation, DESeq2 analysis, GO evidence export, website export, validation and browser tests.
 - `docs/`: proposal, final report, presentation script, cross-course statement, screenshots.
 - `README.md`: how to run, reproduce and test. `AI_USAGE.md` and `DECISIONS.md` record AI assistance and design decisions.
+- To stay under the upload size limit, the zip leaves out `results/contrasts/` and `results/qc/` (full DESeq2 tables and QC outputs, ~55 MB). The website does not need them; they are in the GitHub repository.
 
 ## Run locally
 
