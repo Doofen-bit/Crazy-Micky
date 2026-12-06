@@ -439,7 +439,7 @@ for i, (spk, t, items) in enumerate(SCRIPT):
     for kind, line in items: md += [f'> ▶ **Operator (Yixuan):** {line}' if kind == 'do' else line, '']
 md += ['## Likely questions (who answers)', '']
 for who, q, a in QA: md += [f'**Q: {q}** ({who})  ', f'A: {a}', '']
-(D / 'Presentation_Script.md').write_text('\n'.join(md), encoding='utf-8')
+# Old 10-minute slide script no longer written; see docs/Final_Presentation_Script_7min.md
 
 doc = Document(); st = doc.styles['Normal']; st.font.name = 'Calibri'; st.font.size = DPt(11)
 def para_md(p, line):
@@ -453,7 +453,7 @@ for line in md[2:]:
     elif line.startswith('*Speaker'):
         p = doc.add_paragraph(); r = p.add_run(line.strip('*').replace('**', '')); r.bold = True; r.font.color.rgb = DRGB(0xC2, 0x55, 0x32)
     elif line.strip(): para_md(doc.add_paragraph(), line.rstrip())
-doc.save(D / 'Presentation_Script.docx')
+# (backup deck only: no separate script document)
 
 # ---------- PDF export through PowerPoint (Windows); keeps the PDF identical to the PPTX ----------
 pdf_path = D / 'Presentation.pdf'

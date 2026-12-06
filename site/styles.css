@@ -81,3 +81,6 @@
 .exp-steps p{grid-column:2}
 @media(max-width:1000px){.exp-steps{grid-template-columns:1fr}}
 @media(max-width:650px){.exp-steps li{display:block}.exp-steps svg.scene{margin-bottom:10px}}
+
+.audience{margin:14px 0 0;font-size:15px;color:var(--ink);max-width:760px;line-height:1.6}
+.audience span{display:inline-block;background:#e7f2f0;border-radius:14px;padding:2px 10px;margin:4px 4px 0 0;font-size:14px}

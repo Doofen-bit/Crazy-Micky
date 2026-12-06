@@ -42,8 +42,11 @@ Then open http://localhost:8000. On Windows you can also double-click `start_exp
 |---|---|
 | `Proposal_Updated.pdf` / `_Editable.docx` | Proposal, sections 4.1–4.7 (3 pages) |
 | `Final_Report.pdf` / `_Editable.docx` | Final report with changes and reflection (5 pages) |
-| `Presentation.pptx` / `.pdf` | 15-slide final presentation; speaker notes contain the script |
-| `Presentation_Script.md` / `.docx` | Word-for-word English script for three speakers, with operator cues and Q&A prep |
+| `Final_Presentation_Script_7min.md` / `.docx` / `.pdf` | 7-minute website-only presentation script (Dec 7): three speakers, operator cues, Q&A by role |
+| `Presentation_Prep_Guide_CN.md` / `.docx` / `.pdf` | Team preparation checklist: rehearsal, equipment, backups, Gradescope submission |
+| `Cross_Course_Statement.md` / `.docx` / `.pdf` | Shared dataset with BIOL-SHU 261 Genomics: shared inputs vs. course-specific deliverables |
+| `Gradescope_Submission.md` | URL, repository and contents for the group submission |
+| `Presentation.pptx` / `.pdf` | Earlier 15-slide deck, kept only as an offline backup with screenshots of every view |
 | `Professor_Brief.pdf` / `.docx` | One-page project introduction for the instructor (no biology assumed) |
 | `Professor_Meeting_Pitch.md` | 2-minute spoken pitch, questions to ask, likely questions |
 | `dashboard-*.png`, `view-*.png`, `figures/` | Screenshots and figures generated from the real site and results |
