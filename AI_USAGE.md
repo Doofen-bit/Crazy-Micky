@@ -1,5 +1,10 @@
 # AI assistance record
 
+## Genomics final materials — 2026-12-06 (Anthropic Claude, Claude Code)
+
+User asked for the Genomics (BIOL-SHU 261) final presentation, speaker script and preparation guidance. Claude wrote `analysis/GB_Final_Figures.Rmd` (rendered to `.html`), `scripts/render_gb_figures.R` and `scripts/build_gb_presentation.py`. These produce `docs/gb/GB_Final_Presentation.pptx/.pdf`, `docs/gb/GB_Speaker_Script.md/.docx` and `docs/gb/figures/`; Claude also wrote `docs/gb/GB_Prep_Guide_CN.md/.docx`. Every number on the slides is read from `results/` at build time. Claude checked the resilient-vs-susceptible interpretation against the data before writing it, and corrected an initial overstatement.
+GB policy reminder: the speaker script is a draft; each member must rewrite it in their own words and be able to explain the code and claims. Sources and AI use are cited on the final slide.
+
 ## Instructor-feedback revision — 2026-11-24 (Anthropic Claude, Claude Code)
 
 User relayed six feedback items from the Nov 24 instructor meeting. Claude implemented them in `site/index.html`, `site/app.js` and `site/styles.css`. It also added `analysis/export_go_evidence.R` and `scripts/add_edge_strength.py` (edge-strength levels written into `site/data/networks/*.json`), extended `scripts/browser_qa.py`, and updated the proposal, report, slides, script and README.

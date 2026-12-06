@@ -46,6 +46,10 @@ Then open http://localhost:8000. On Windows you can also double-click `start_exp
 | `Presentation_Prep_Guide_CN.md` / `.docx` / `.pdf` | Team preparation checklist: rehearsal, equipment, backups, Gradescope submission |
 | `Cross_Course_Statement.md` / `.docx` / `.pdf` | Shared dataset with BIOL-SHU 261 Genomics: shared inputs vs. course-specific deliverables |
 | `Gradescope_Submission.md` | URL, repository and contents for the group submission |
+| `gb/GB_Final_Presentation.pptx` / `.pdf` | Genomics (BIOL-SHU 261) final presentation, Dec 8: 24 slides, speaker notes |
+| `gb/GB_Speaker_Script.md` / `.docx` | Genomics speaker script (Yixuan / Jinyu / Yiwen) with Q&A by role |
+| `gb/GB_Prep_Guide_CN.md` / `.docx` | Genomics preparation, report and workbench checklist |
+| `gb/figures/` | Genomics figures from `analysis/GB_Final_Figures.Rmd` (in-class EnhancedVolcano, pheatmap, plotPCA, enrichGO) |
 | `Presentation.pptx` / `.pdf` | Earlier 15-slide deck, kept only as an offline backup with screenshots of every view |
 | `Professor_Brief.pdf` / `.docx` | One-page project introduction for the instructor (no biology assumed) |
 | `Professor_Meeting_Pitch.md` | 2-minute spoken pitch, questions to ask, likely questions |

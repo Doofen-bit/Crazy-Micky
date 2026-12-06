@@ -1,0 +1,28 @@
+{
+  "go_scn_top": ["regulation of membrane potential", "regulation of postsynaptic membrane potential", "regulation of monoatomic ion transport", "postsynaptic signal transduction", "regulation of blood circulation"],
+  "go_scn_n": 191,
+  "go_hb_top": ["translation at presynapse", "translation at synapse", "translation at postsynapse", "cytoplasmic translation", "negative regulation of myoblast fusion"],
+  "go_hb_n": 90,
+  "overlap": {
+    "SCN_only": 756,
+    "shared": 23,
+    "Hb_only": 202
+  },
+  "rvs": {
+    "DEG in both": 4,
+    "neither": 16786,
+    "resilient only": 775,
+    "susceptible only": 1
+  },
+  "kcnk2": {
+    "symbol": "Kcnk2",
+    "log2FoldChange": 1.0235,
+    "padj": 3.0798e-06
+  },
+  "timecourse_mean_abs_lfc": {
+    "ZT4": 0.4368,
+    "ZT10": 0.3102,
+    "ZT16": 1.1796,
+    "ZT22": 0.3026
+  }
+}

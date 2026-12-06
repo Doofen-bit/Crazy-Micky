@@ -1,0 +1,213 @@
+---
+title: "GB final project: figures for the presentation and report"
+subtitle: "BIOL-SHU 261 · Yixuan Du, Jinyu Zheng, Yiwen Xu · Narain et al. (2024) mouse SCN/habenula RNA-seq"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    code_folding: show
+---
+
+```{r setup, include=FALSE}
+# Run from the project root: Rscript scripts/render_gb_figures.R
+knitr::opts_knit$set(root.dir = normalizePath('..'))
+knitr::opts_chunk$set(message = FALSE, warning = FALSE, fig.width = 8, fig.height = 5, dpi = 110)
+```
+
+This notebook reuses the **in-class RNA-seq pipeline** (`Genomics/gb_RNAseq_student.Rmd`): median-count filtering, DESeq2, dispersion plot, volcano plot (EnhancedVolcano), PCA, DEG heatmap (pheatmap), and GO over-representation analysis with `clusterProfiler::enrichGO`. The adaptations to this dataset are mouse annotation (`org.Mm.eg.db`), three phenotype groups instead of two, eight region × time strata, and a cutoff of adjusted p < 0.05 with |log2FC| > 0.5. The DESeq2 tables come from `analysis/run_analysis.R`. Every figure below is saved to `docs/gb/figures/` for the slides.
+
+```{r packages}
+.libPaths(c('.r-library', '../../Genomics/.r-library', .libPaths()))
+suppressPackageStartupMessages({
+  library(DESeq2); library(EnhancedVolcano); library(pheatmap); library(clusterProfiler)
+  library(enrichplot); library(org.Mm.eg.db); library(ggplot2); library(ggrepel)
+})
+dir.create('docs/gb/figures', recursive = TRUE, showWarnings = FALSE)
+dir.create('results/gb', recursive = TRUE, showWarnings = FALSE)
+fig <- function(name, plot, w = 8, h = 5) { ggsave(file.path('docs/gb/figures', name), plot, width = w, height = h, dpi = 220, bg = 'white'); plot }
+PH <- c(control = '#596b85', resilient = '#007f79', susceptible = '#8e5bb0')
+ALPHA <- 0.05; LFC <- 0.5
+meta <- read.csv('analysis/input/samples.csv', stringsAsFactors = FALSE)
+meta <- meta[tolower(meta$inclusion) == 'true', ]; rownames(meta) <- meta$sample_id_analysis
+meta$phenotype <- factor(meta$phenotype, levels = names(PH)); meta$ZT <- factor(paste0('ZT', meta$zt), levels = paste0('ZT', c(4, 10, 16, 22)))
+raw <- as.matrix(read.csv('analysis/input/counts.csv', row.names = 1, check.names = FALSE))[, rownames(meta)]
+storage.mode(raw) <- 'integer'
+ctr <- function(region, zt, pair = 'resilient_vs_control') read.csv(sprintf('results/contrasts/%s_zt%s_%s.csv', region, zt, pair), stringsAsFactors = FALSE)
+sig <- function(r) !is.na(r$padj) & r$padj < ALPHA & abs(r$log2FoldChange) > LFC
+c(samples = ncol(raw), animals = length(unique(meta$animal_id)), genes = nrow(raw))
+```
+
+# 1. Experimental design
+
+```{r design}
+design <- as.data.frame(table(region = meta$region, ZT = meta$ZT, phenotype = meta$phenotype))
+design$region <- factor(design$region, levels = c('SCN', 'Hb'))
+fig('fig01_design.png', ggplot(design, aes(ZT, phenotype, fill = phenotype)) +
+  geom_tile(colour = 'white', alpha = .85) + geom_text(aes(label = Freq), colour = 'white', size = 6, fontface = 'bold') +
+  facet_wrap(~region) + scale_fill_manual(values = PH, guide = 'none') +
+  labs(title = 'Mice per group after the authors\' three exclusions (93 samples, 47 mice)', x = 'Sampling time (ZT = hours after lights on)', y = NULL) +
+  theme_minimal(base_size = 13), w = 8, h = 3.4)
+```
+
+# 2. Quality control: sequencing depth
+
+```{r libsize}
+lib <- data.frame(meta[, c('sample_id_analysis', 'region', 'ZT', 'phenotype')], reads = meta$library_counts / 1e6)
+lib$region <- factor(lib$region, levels = c('SCN', 'Hb'))
+fig('fig01b_library_sizes.png', ggplot(lib, aes(ZT, reads, colour = phenotype)) +
+  geom_point(position = position_jitterdodge(jitter.width = .12, dodge.width = .6), size = 2.4, alpha = .85) + facet_wrap(~region) +
+  scale_colour_manual(values = PH) + expand_limits(y = 0) +
+  labs(title = 'Counted reads per sample (millions): no failed libraries', x = NULL, y = 'reads (millions)') + theme_bw(base_size = 12), w = 8.5, h = 4)
+summary(lib$reads)
+```
+
+# 2b. Quality control: PCA (in-class `vst` + `plotPCA`)
+
+```{r pca}
+pca_df <- do.call(rbind, lapply(c('SCN', 'Hb'), function(region) {
+  ii <- meta$region == region
+  d <- DESeqDataSetFromMatrix(raw[, ii], meta[ii, ], ~ phenotype)
+  d <- d[rowSums(counts(d) >= 10) >= 3, ]
+  v <- varianceStabilizingTransformation(d, blind = TRUE)
+  p <- plotPCA(v, intgroup = c('phenotype', 'ZT'), returnData = TRUE)
+  pv <- round(100 * attr(p, 'percentVar'))
+  p$region <- sprintf('%s (PC1 %d%%, PC2 %d%%)', region, pv[1], pv[2]); p
+}))
+fig('fig02_pca.png', ggplot(pca_df, aes(PC1, PC2, colour = phenotype, shape = ZT)) + geom_point(size = 2.8, alpha = .85) +
+  facet_wrap(~region, scales = 'free') + scale_colour_manual(values = PH) +
+  labs(title = 'PCA of variance-stabilised counts (500 most variable genes), per brain region') + theme_bw(base_size = 12), w = 9, h = 4.2)
+```
+
+# 3. Core DEG analysis: SCN at ZT16 (dispersion, volcano, heatmap)
+
+```{r dispersion}
+ii <- meta$region == 'SCN' & meta$zt == 16
+cnt <- raw[, ii]; cm <- meta[ii, ]
+med <- sapply(levels(cm$phenotype), function(g) apply(cnt[, cm$phenotype == g, drop = FALSE], 1, median))
+dds <- DESeqDataSetFromMatrix(cnt[apply(med, 1, max) >= 10, ], cm, ~ phenotype)
+dds <- DESeq(estimateSizeFactors(dds), quiet = TRUE)
+png('docs/gb/figures/fig03_dispersion.png', width = 1400, height = 1100, res = 220); plotDispEsts(dds, main = 'SCN ZT16: DESeq2 dispersion estimates'); invisible(dev.off())
+plotDispEsts(dds)
+```
+
+```{r counts}
+ov <- read.csv('results/overview.csv')
+ov$region <- factor(ov$region, levels = c('SCN', 'Hb')); ov$ZT <- factor(paste0('ZT', ov$zt), levels = paste0('ZT', c(4, 10, 16, 22)))
+ov$contrast <- factor(gsub('_', ' ', ov$contrast), levels = c('resilient vs control', 'susceptible vs control', 'resilient vs susceptible'))
+long <- rbind(transform(ov, direction = 'up', n = up), transform(ov, direction = 'down', n = -down))
+fig('fig04_deg_counts.png', ggplot(long, aes(ZT, n, fill = direction)) + geom_col(width = .7) +
+  geom_text(data = ov, aes(ZT, up, label = up + down), inherit.aes = FALSE, vjust = -.4, size = 3.4) +
+  facet_grid(region ~ contrast) + scale_fill_manual(values = c(up = '#d62f2f', down = '#2b6cb0')) + scale_y_continuous(expand = expansion(mult = c(.08, .18))) +
+  labs(title = 'DEGs per comparison (adj. p < 0.05, |log2FC| > 0.5): up above zero, down below', x = NULL, y = 'number of DEGs') +
+  theme_bw(base_size = 12), w = 10, h = 5.2)
+```
+
+```{r volcano}
+volc <- function(region, zt) {
+  r <- ctr(region, zt); r <- r[is.finite(r$log2FoldChange) & is.finite(r$padj), ]
+  r$padj <- pmax(r$padj, .Machine$double.xmin); rownames(r) <- make.unique(ifelse(is.na(r$symbol), r$ensembl_id, r$symbol))
+  top <- head(rownames(r)[order(r$padj)], 12)
+  EnhancedVolcano(r, lab = rownames(r), selectLab = top, x = 'log2FoldChange', y = 'padj', pCutoff = ALPHA, FCcutoff = LFC,
+                  title = sprintf('%s ZT%s: resilient vs control', region, zt), subtitle = sprintf('%d DEGs', sum(sig(r))),
+                  ylab = bquote(~-Log[10] ~ 'adjusted p'), legendPosition = 'right', drawConnectors = TRUE, labSize = 3.2, pointSize = 1.4)
+}
+fig('fig05_volcano_SCN16.png', volc('SCN', 16), w = 9, h = 6)
+fig('fig06_volcano_Hb16.png', volc('Hb', 16), w = 9, h = 6)
+```
+
+```{r heatmap}
+v <- varianceStabilizingTransformation(dds, blind = FALSE)
+r <- ctr('SCN', 16); r <- r[sig(r), ]; r <- head(r[order(r$padj), ], 40)
+m <- assay(v)[r$ensembl_id, ]; rownames(m) <- ifelse(is.na(r$symbol), r$ensembl_id, r$symbol)
+ann <- data.frame(phenotype = cm$phenotype, row.names = rownames(cm)); ord <- order(cm$phenotype)
+pheatmap(m[, ord], scale = 'row', annotation_col = ann, annotation_colors = list(phenotype = PH), cluster_cols = FALSE,
+         show_colnames = FALSE, fontsize_row = 7, main = 'SCN ZT16: top 40 DEGs (resilient vs control), row z-score',
+         filename = 'docs/gb/figures/fig07_heatmap_SCN16.png', width = 7.5, height = 9)
+knitr::include_graphics(normalizePath('docs/gb/figures/fig07_heatmap_SCN16.png'))
+```
+
+# 4. Functional annotation: GO enrichment (in-class `enrichGO`)
+
+```{r go}
+go_for <- function(region, zt) {
+  r <- ctr(region, zt); universe <- r$ensembl_id[!is.na(r$padj)]
+  ego <- enrichGO(gene = r$ensembl_id[sig(r)], universe = universe, OrgDb = org.Mm.eg.db, keyType = 'ENSEMBL', ont = 'BP',
+                  pAdjustMethod = 'BH', pvalueCutoff = 0.05, qvalueCutoff = 0.2, minGSSize = 10, maxGSSize = 500, readable = TRUE)
+  write.csv(as.data.frame(ego), sprintf('results/gb/go_enrichGO_%s_zt%s_resilient_vs_control.csv', region, zt), row.names = FALSE)
+  ego
+}
+ego_scn <- go_for('SCN', 16); ego_hb <- go_for('Hb', 16)
+fig('fig08_go_SCN16.png', dotplot(ego_scn, showCategory = 10, font.size = 13) + ggtitle('SCN ZT16 DEGs: enriched GO Biological Processes'), w = 9, h = 6.2)
+fig('fig09_go_Hb16.png', dotplot(ego_hb, showCategory = 10, font.size = 13) + ggtitle('Hb ZT16 DEGs: enriched GO Biological Processes'), w = 9, h = 6.2)
+head(as.data.frame(ego_scn)[, c('Description', 'GeneRatio', 'BgRatio', 'p.adjust')], 10)
+```
+
+# 5. Advanced analysis
+
+## 5a. Are the ZT16 changes specific to night? (log2FC heatmap across time)
+
+```{r timecourse}
+base <- ctr('SCN', 16); genes16 <- base$ensembl_id[sig(base)]
+lfc <- sapply(c(4, 10, 16, 22), function(z) { r <- ctr('SCN', z); r$log2FoldChange[match(genes16, r$ensembl_id)] })
+colnames(lfc) <- paste0('ZT', c(4, 10, 16, 22)); lfc <- lfc[order(lfc[, 'ZT16']), ]
+pheatmap(lfc, cluster_rows = FALSE, cluster_cols = FALSE, show_rownames = FALSE, na_col = 'grey85',
+         color = colorRampPalette(c('#2b6cb0', 'white', '#d62f2f'))(101), breaks = seq(-2, 2, length.out = 102),
+         main = sprintf('%d SCN ZT16 DEGs: resilient vs control\nlog2FC at each time (grey = not tested)', length(genes16)),
+         filename = 'docs/gb/figures/fig10_timecourse_lfc.png', width = 5.5, height = 7.5)
+knitr::include_graphics(normalizePath('docs/gb/figures/fig10_timecourse_lfc.png'))
+colMeans(abs(lfc), na.rm = TRUE)
+```
+
+## 5b. Resilient-specific or shared with susceptible? (SCN ZT16)
+
+```{r rvs}
+rc <- ctr('SCN', 16, 'resilient_vs_control'); sc <- ctr('SCN', 16, 'susceptible_vs_control')
+x <- merge(rc[, c('ensembl_id', 'symbol', 'log2FoldChange', 'padj')], sc[, c('ensembl_id', 'log2FoldChange', 'padj')], by = 'ensembl_id', suffixes = c('_R', '_S'))
+x$group <- with(x, ifelse(sig(data.frame(padj = padj_R, log2FoldChange = log2FoldChange_R)) & sig(data.frame(padj = padj_S, log2FoldChange = log2FoldChange_S)), 'DEG in both',
+                ifelse(sig(data.frame(padj = padj_R, log2FoldChange = log2FoldChange_R)), 'resilient only',
+                ifelse(sig(data.frame(padj = padj_S, log2FoldChange = log2FoldChange_S)), 'susceptible only', 'neither'))))
+x <- x[order(x$group != 'neither'), ]
+fig('fig11_res_vs_sus.png', ggplot(x, aes(log2FoldChange_R, log2FoldChange_S, colour = group)) + geom_hline(yintercept = 0, colour = 'grey70') + geom_vline(xintercept = 0, colour = 'grey70') +
+  geom_point(size = .9, alpha = .7) + scale_colour_manual(values = c(neither = 'grey80', 'resilient only' = '#007f79', 'susceptible only' = '#8e5bb0', 'DEG in both' = '#d62f2f')) +
+  labs(title = 'SCN ZT16: change vs control in resilient (x) and susceptible (y) mice', x = 'log2FC resilient vs control', y = 'log2FC susceptible vs control') +
+  coord_cartesian(xlim = c(-4, 4), ylim = c(-4, 4)) + theme_bw(base_size = 12), w = 7.5, h = 5.6)
+table(x$group)
+```
+
+## 5c. Shared night-time DEGs between SCN and habenula
+
+```{r overlap}
+s <- ctr('SCN', 16); h <- ctr('Hb', 16); A <- s$ensembl_id[sig(s)]; B <- h$ensembl_id[sig(h)]
+ov3 <- c(SCN_only = length(setdiff(A, B)), shared = length(intersect(A, B)), Hb_only = length(setdiff(B, A)))
+circle <- function(x0, r = 1) data.frame(x = x0 + r * cos(seq(0, 2 * pi, length.out = 200)), y = r * sin(seq(0, 2 * pi, length.out = 200)))
+fig('fig12_overlap.png', ggplot() + geom_polygon(data = circle(0, 1.25), aes(x, y), fill = '#e69f00', alpha = .35) + geom_polygon(data = circle(1.4, 0.85), aes(x, y), fill = '#2fa36b', alpha = .35) +
+  annotate('text', x = c(-0.45, 0.8, 1.75), y = 0, label = ov3, size = 7, fontface = 'bold') +
+  annotate('text', x = c(-0.3, 1.6), y = c(1.45, 1.05), label = c('SCN ZT16', 'Hb ZT16'), size = 5) +
+  coord_equal() + theme_void() + ggtitle('Resilient vs control DEGs at ZT16: overlap between regions'), w = 6.5, h = 4.4)
+ov3
+s$symbol[match(intersect(A, B), s$ensembl_id)]
+```
+
+## 5d. Candidate gene for validation: Kcnk2 (TREK-1)
+
+```{r kcnk2}
+nc <- read.csv('results/normalized_counts.csv', check.names = FALSE)
+id <- s$ensembl_id[which(s$symbol == 'Kcnk2')][1]
+k <- data.frame(meta[colnames(nc)[-1], c('region', 'ZT', 'phenotype')], count = as.numeric(nc[nc$ensembl_id == id, -1]))
+k$region <- factor(k$region, levels = c('SCN', 'Hb'))
+fig('fig13_kcnk2.png', ggplot(k, aes(ZT, count, colour = phenotype)) + stat_summary(aes(group = phenotype), fun = mean, geom = 'line', linewidth = 1) +
+  geom_point(position = position_jitterdodge(jitter.width = .15, dodge.width = .5), size = 2, alpha = .8) + facet_wrap(~region, scales = 'free_y') +
+  scale_colour_manual(values = PH) + labs(title = 'Kcnk2 (TREK-1) normalised counts: every mouse, lines = group means', x = NULL, y = 'normalised count') + theme_bw(base_size = 12), w = 9, h = 4.2)
+rk <- ctr('SCN', 16)[ctr('SCN', 16)$ensembl_id == id, c('symbol', 'log2FoldChange', 'padj')]; rk
+```
+
+```{r numbers}
+# Numbers quoted on the slides, recorded for checking.
+nums <- list(go_scn_top = as.data.frame(ego_scn)$Description[1:5], go_scn_n = nrow(as.data.frame(ego_scn)), go_hb_top = as.data.frame(ego_hb)$Description[1:5], go_hb_n = nrow(as.data.frame(ego_hb)),
+             overlap = as.list(ov3), rvs = as.list(table(x$group)), kcnk2 = as.list(rk), timecourse_mean_abs_lfc = as.list(colMeans(abs(lfc), na.rm = TRUE)))
+jsonlite::write_json(nums, 'results/gb/gb_numbers.json', pretty = TRUE, auto_unbox = TRUE)
+```
+
+```{r session}
+sessionInfo()
+```
