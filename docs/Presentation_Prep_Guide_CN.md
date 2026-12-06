@@ -62,8 +62,8 @@
 ## 跨課聲明（兩門課共用同一數據集）
 
 - 檔案：`docs/Cross_Course_Statement.md` / `.docx` / `.pdf`。
-- **先填三個空格（▢）**：GB 第三位組員的姓名和 NetID、GB 教授姓名、兩位教授同意的日期。在 `.docx` 裡改好後另存為 PDF。
-- 四位相關同學（InfoVis 三人 + GB 第三位）看過並簽名。
+- **先填剩下的空格（▢）**：Yiwen Xu 的 NetID、GB 教授姓名、兩位教授同意的日期。在 `.docx` 裡改好後另存為 PDF。
+- 四位相關同學（InfoVis 三人 + Yiwen Xu）看過並簽名。
 - InfoVis 交到 Gradescope；GB 附在書面報告提交處，或照 GB 教授的指示交。
 - 聲明的重點：**數據、預處理和 DESeq2 流程是共用的，兩邊都會註明；InfoVis 只評視覺化設計、互動和網站；GB 只評生物學分析、解讀和驗證提案；兩門課不交同一份文字或圖。**
 

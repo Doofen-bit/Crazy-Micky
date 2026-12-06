@@ -13,7 +13,7 @@ Both projects use the same public mouse RNA-seq dataset, with the approval of bo
 | Course | Team members |
 |---|---|
 | Information Visualization | Yixuan Du (yd2927), Jinyu Zheng (jz6539), Yi Yao (yy5075) |
-| Genomics and Bioinformatics (BIOL-SHU 261) | Yixuan Du (yd2927), Jinyu Zheng (jz6539), ▢ *third member, name and NetID* |
+| Genomics and Bioinformatics (BIOL-SHU 261) | Yixuan Du (yd2927), Jinyu Zheng (jz6539), Yiwen Xu (▢ *NetID*) |
 
 Yixuan Du and Jinyu Zheng are in both teams. Yi Yao is in the Information Visualization team only.
 
@@ -61,4 +61,4 @@ We confirm that this statement is accurate.
 | Yixuan Du | InfoVis, Genomics | | |
 | Jinyu Zheng | InfoVis, Genomics | | |
 | Yi Yao | InfoVis | | |
-| ▢ | Genomics | | |
+| Yiwen Xu | Genomics | | |
