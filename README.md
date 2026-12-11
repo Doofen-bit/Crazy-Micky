@@ -41,7 +41,7 @@ Then open http://localhost:8000. On Windows you can also double-click `start_exp
 | File | Purpose |
 |---|---|
 | `Proposal_Updated.pdf` / `_Editable.docx` | Proposal, sections 4.1–4.7 (3 pages) |
-| `Final_Report.pdf` / `_Editable.docx` | Final report with changes and reflection (5 pages) |
+| `Final_Report.docx` / `.pdf` | Final report (Word; ≤5 pages): overview, data, goals and tasks, visualization, reflection. Built by `scripts/build_final_report.py` |
 | `Final_Presentation_Script_7min.md` / `.docx` / `.pdf` | 7-minute website-only presentation script (Dec 7): three speakers, operator cues, Q&A by role |
 | `Presentation_Prep_Guide_CN.md` / `.docx` / `.pdf` | Team preparation checklist: rehearsal, equipment, backups, Gradescope submission |
 | `Cross_Course_Statement.md` / `.docx` / `.pdf` | Shared dataset with BIOL-SHU 261 Genomics: shared inputs vs. course-specific deliverables |
@@ -85,7 +85,8 @@ Tests and documents need the local server running on port 8000:
 ```powershell
 python -m playwright install chromium
 python scripts/browser_qa.py                # all 24 contexts, linked interactions, empty states, 1440/1366/390 px
-python scripts/build_deliverables.py        # report + proposal
+python scripts/build_deliverables.py        # proposal
+python scripts/build_final_report.py        # final report (Word + PDF)
 python scripts/capture_slide_images.py      # screenshots for slides
 python scripts/build_presentation.py        # slides (PPTX; PDF via PowerPoint on Windows) + script
 python scripts/build_professor_brief.py     # one-page brief
